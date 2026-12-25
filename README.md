@@ -5,7 +5,7 @@
 Стек: Vue 3 + ASP.NET Core + PostgreSQL  
 Статус темы: на проверке
 
-# Документы
+## Документы
 - [Заявка на тему](docs/project-proposal.md)
 - [ТЗ](docs/lab-01-requirements.md)
 - [Архитектура](docs/architecture.md)

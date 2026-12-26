@@ -134,7 +134,7 @@ dotnet ef database update
 Тело запроса:
 
 ```json
-{ "login": "dispatcher_ivanova", "password": "Passw0rd!" }
+{ "login": "иванова", "password": "Passw0rd!" }
 ```
 
 Полученный токен передаётся в заголовке:
@@ -145,9 +145,9 @@ dotnet ef database update
 
 | Логин | Роль | Права |
 |---|---|---|
-| `dispatcher_ivanova` | `Dispatcher` | Создаёт заявки, назначает исполнителя, видит все заявки |
-| `electrician_petrov` | `Electrician` | Видит и меняет статус только назначенных ему заявок |
-| `electrician_sidorov` | `Electrician` | Видит и меняет статус только назначенных ему заявок |
+| `иванова` | `Диспетчер` | Создаёт заявки, назначает исполнителя, видит все заявки |
+| `петров` | `Электромонтёр` | Видит и меняет статус только назначенных ему заявок |
+| `сидоров` | `Электромонтёр` | Видит и меняет статус только назначенных ему заявок |
 
 Матрица ролей и разграничение `401 / 403`: [docs/role-matrix.md](docs/role-matrix.md).
 
@@ -160,12 +160,12 @@ dotnet ef database update
 | Метод и путь | Доступ | Назначение | Успех |
 |---|---|---|---|
 | `POST /api/auth/login` | без входа | Получить JWT-токен | `200` |
-| `POST /api/tickets` | `Dispatcher` | Создать заявку | `201` |
-| `GET /api/tickets` | `Dispatcher` / `Electrician` | Список (монтёр — только свои) | `200` |
-| `GET /api/tickets/{id}` | `Dispatcher` / `Electrician` | Одна заявка | `200` / `404` |
-| `PATCH /api/tickets/{id}/assignee` | `Dispatcher` | Назначить исполнителя | `200` / `404` |
-| `PATCH /api/tickets/{id}/status` | `Electrician` | Сменить статус своей заявки | `200` / `403` / `404` / `409` |
-| `GET /api/users` | `Dispatcher` | Список пользователей для назначения | `200` |
+| `POST /api/tickets` | `Диспетчер` | Создать заявку | `201` |
+| `GET /api/tickets` | `Диспетчер` / `Электромонтёр` | Список (монтёр — только свои) | `200` |
+| `GET /api/tickets/{id}` | `Диспетчер` / `Электромонтёр` | Одна заявка | `200` / `404` |
+| `PATCH /api/tickets/{id}/assignee` | `Диспетчер` | Назначить исполнителя | `200` / `404` |
+| `PATCH /api/tickets/{id}/status` | `Электромонтёр` | Сменить статус своей заявки | `200` / `403` / `404` / `409` |
+| `GET /api/users` | `Диспетчер` | Список пользователей для назначения | `200` |
 
 Допустимые статусы: `New`, `InProgress`, `Closed`, `Cancelled`.
 
@@ -178,10 +178,10 @@ dotnet ef database update
 
 Стенд: PostgreSQL (`course_tickets`), backend на `http://localhost:5000`, frontend на `http://localhost:5173`. В `frontend/.env` установлено `VITE_USE_MOCK=false`.
 
-1. Войти как `dispatcher_ivanova` / `Passw0rd!`.
+1. Войти как `иванова` / `Passw0rd!`.
 2. Создать заявку на `/new` → получает `id` и `number` (`CF-2026-XXXX`).
-3. В списке `/` назначить электромонтёра (`electrician_petrov`) кнопкой «Назначить».
-4. Выйти и войти как `electrician_petrov` / `Passw0rd!`.
+3. В списке `/` назначить электромонтёра (`петров`) кнопкой «Назначить».
+4. Выйти и войти как `петров` / `Passw0rd!`.
 5. Нажать «В работу» у назначенной заявки → статус `InProgress`.
 6. Проверить один и тот же `id` в UI, в вкладке Network (F12) и в SQL:
 

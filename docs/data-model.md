@@ -22,7 +22,7 @@
 | id | int | PK | машинный идентификатор |
 | login | string | | логин |
 | passwordHash | string | | хеш пароля |
-| role | string | | Dispatcher / Electrician |
+| role | string | | Диспетчер / Электромонтёр |
 
 ### CableFaultTicket (главная сущность — заявка)
 | Поле | Тип | Ключ | Описание |

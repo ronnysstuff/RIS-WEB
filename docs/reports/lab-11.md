@@ -12,17 +12,17 @@
 - При успешном входе возвращается JWT-токен и данные пользователя (`id`, `login`, `role`).
 - Пароли хранятся в PostgreSQL в колонке `users.password_hash` в виде хэша, вычисленного библиотекой **ASP.NET Identity `PasswordHasher<User>`**, а не открытым текстом и не Base64.
 - Учебные учётки:
-  - `dispatcher_ivanova` / `Passw0rd!` — роль `Dispatcher` (id 1);
-  - `electrician_petrov` / `Passw0rd!` — роль `Electrician` (id 2);
-  - `electrician_sidorov` / `Passw0rd!` — роль `Electrician` (id 3).
+  - `иванова` / `Passw0rd!` — роль `Диспетчер` (id 1);
+  - `петров` / `Passw0rd!` — роль `Электромонтёр` (id 2);
+  - `сидоров` / `Passw0rd!` — роль `Электромонтёр` (id 3).
 
 ### Авторизация и роли
 
 - На `TicketsController` установлен `[Authorize]`.
-- Создание заявки (`POST /api/tickets`) и назначение исполнителя (`PATCH /api/tickets/{id}/assignee`) разрешены только роли `Dispatcher`.
-- Смена статуса (`PATCH /api/tickets/{id}/status`) разрешена роли `Electrician`.
+- Создание заявки (`POST /api/tickets`) и назначение исполнителя (`PATCH /api/tickets/{id}/assignee`) разрешены только роли `Диспетчер`.
+- Смена статуса (`PATCH /api/tickets/{id}/status`) разрешена роли `Электромонтёр`.
 - В `TicketService.ChangeStatusAsync` проверяется владелец заявки: если `ticket.AssigneeUserId` не совпадает с текущим пользователем из JWT, возвращается ошибка `Forbidden` → HTTP `403`.
-- Список заявок для роли `Electrician` фильтруется только по назначенным ему заявкам.
+- Список заявок для роли `Электромонтёр` фильтруется только по назначенным ему заявкам.
 - Гость без токена получает `401 Unauthorized`.
 - Пользователь с недостаточной ролью или попыткой изменить чужую заявку получает `403 Forbidden`.
 - Попытка перевести в `InProgress` заявку без назначенного исполнителя возвращает `409 Conflict` (правило процесса).
@@ -50,7 +50,7 @@
 | Проверка | Ожидание | Факт |
 |---|---|---|
 | `POST /api/tickets` без токена | `401` | `401 Unauthorized` (`www-authenticate: Bearer`) |
-| Вход диспетчера `dispatcher_ivanova` | `200`, выдан JWT | `200`, токен получен |
+| Вход диспетчера `иванова` | `200`, выдан JWT | `200`, токен получен |
 | `POST /api/tickets` с токеном диспетчера | `201`, `status: "New"` | `201`, создана заявка `id = 6`, `number = CF-2026-0006`, `createdByUserId = 1`, `assigneeUserId = null` |
 | `PATCH /api/tickets/6/assignee` (`assigneeUserId = 3`) | `200` | `200`, исполнитель назначен |
 | `POST /api/tickets` с токеном электромонтёра | `403` | `403 Forbidden` |

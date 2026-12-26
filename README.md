@@ -18,6 +18,8 @@
 - [API-контракт](docs/api-contract.md)
 - [Матрица требований](docs/requirements-matrix.md)
 - [Матрица ролей](docs/role-matrix.md)
+- [Проверка критериев ЛР1 (сквозной сценарий)](docs/acceptance-check.md)
+- [Известные дефекты](docs/known-defects.md)
 
 Отчёты по лабораторным:
 
@@ -29,6 +31,7 @@
 - [ЛР9 — PostgreSQL и SQL](docs/reports/lab-09.md)
 - [ЛР10 — EF Core и PostgreSQL](docs/reports/lab-10.md)
 - [ЛР11 — Вход и права](docs/reports/lab-11.md)
+- [ЛР12 — Сквозная сборка](docs/reports/lab-12.md)
 
 ---
 
@@ -47,7 +50,7 @@ RIS-WEB/
 └── docs/
     ├── api-collection/
     ├── reports/
-    └── ...           # документы ЛР1–2, ЛР11
+    └── ...           # документы ЛР1–2, ЛР11–12
 ```
 
 ---
@@ -162,11 +165,36 @@ dotnet ef database update
 | `GET /api/tickets/{id}` | `Dispatcher` / `Electrician` | Одна заявка | `200` / `404` |
 | `PATCH /api/tickets/{id}/assignee` | `Dispatcher` | Назначить исполнителя | `200` / `404` |
 | `PATCH /api/tickets/{id}/status` | `Electrician` | Сменить статус своей заявки | `200` / `403` / `404` / `409` |
+| `GET /api/users` | `Dispatcher` | Список пользователей для назначения | `200` |
 
 Допустимые статусы: `New`, `InProgress`, `Closed`, `Cancelled`.
 
 - Коллекция запросов: `docs/api-collection/tickets.postman_collection.json`
 - Описание контракта: [docs/api-contract.md](docs/api-contract.md)
+
+---
+
+## Проверка сквозного сценария (ЛР12)
+
+Стенд: PostgreSQL (`course_tickets`), backend на `http://localhost:5000`, frontend на `http://localhost:5173`. В `frontend/.env` установлено `VITE_USE_MOCK=false`.
+
+1. Войти как `dispatcher_ivanova` / `Passw0rd!`.
+2. Создать заявку на `/new` → получает `id` и `number` (`CF-2026-XXXX`).
+3. В списке `/` назначить электромонтёра (`electrician_petrov`) кнопкой «Назначить».
+4. Выйти и войти как `electrician_petrov` / `Passw0rd!`.
+5. Нажать «В работу» у назначенной заявки → статус `InProgress`.
+6. Проверить один и тот же `id` в UI, в вкладке Network (F12) и в SQL:
+
+```sql
+SELECT id, number, title, status, assignee_user_id
+FROM tickets
+WHERE id = 8;
+```
+
+7. Перезапустить API (`Ctrl+C`, затем `dotnet run`) — заявка с тем же `id` остаётся в базе.
+
+Пример проверенного результата: `id = 8`, `number = CF-2026-0008`, `status = InProgress`, `assignee_user_id = 2`.  
+Подробности: [docs/acceptance-check.md](docs/acceptance-check.md) и [docs/reports/lab-12.md](docs/reports/lab-12.md).
 
 ---
 
@@ -176,3 +204,4 @@ dotnet ef database update
 - Данные заявок сохраняются в PostgreSQL через EF Core и переживают перезапуск сервера.
 - Пользовательский текст (включая `<script>...</script>`) выводится в Vue через `{{ }}`, без `v-html`.
 - `DELETE` для заявок отсутствует; отмена выполняется сменой статуса на `Cancelled`.
+- Известные ограничения UI и API перечислены в [docs/known-defects.md](docs/known-defects.md).

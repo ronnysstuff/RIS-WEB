@@ -1,4 +1,4 @@
-export const apiConfig = { useMock: false }
+export const apiConfig = { useMock: import.meta.env.VITE_USE_MOCK === 'true' }
 
 const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000'
 
@@ -34,9 +34,7 @@ export async function login(loginValue, passwordValue) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ login: loginValue, password: passwordValue })
     })
-    if (!response.ok) {
-        throw makeHttpError(response.status, null)
-    }
+    if (!response.ok) throw makeHttpError(response.status, null)
     const data = await response.json()
     localStorage.setItem('token', data.token)
     localStorage.setItem('user', JSON.stringify(data.user))
@@ -45,39 +43,43 @@ export async function login(loginValue, passwordValue) {
 }
 
 export async function getTickets() {
-    let response
-    try {
-        response = await fetch(`${baseUrl}/api/tickets`, { headers: { ...authHeaders() } })
-    } catch (e) {
-        const err = new Error('Нет связи с сервером')
-        err.isNetworkError = true
-        throw err
-    }
-    if (!response.ok) {
-        let data = null
-        try { data = await response.json() } catch (e) { /* ignore */ }
-        throw makeHttpError(response.status, data)
-    }
+    const response = await fetch(`${baseUrl}/api/tickets`, { headers: { ...authHeaders() } })
+    if (!response.ok) throw makeHttpError(response.status, null)
     return response.json()
 }
 
 export async function createTicket(body) {
-    let response
-    try {
-        response = await fetch(`${baseUrl}/api/tickets`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', ...authHeaders() },
-            body: JSON.stringify(body)
-        })
-    } catch (e) {
-        const err = new Error('Нет связи с сервером')
-        err.isNetworkError = true
-        throw err
-    }
-    if (!response.ok) {
-        let data = null
-        try { data = await response.json() } catch (e) { /* ignore */ }
-        throw makeHttpError(response.status, data)
-    }
+    const response = await fetch(`${baseUrl}/api/tickets`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify(body)
+    })
+    if (!response.ok) throw makeHttpError(response.status, null)
+    return response.json()
+}
+
+export async function getUsers() {
+    const response = await fetch(`${baseUrl}/api/users`, { headers: { ...authHeaders() } })
+    if (!response.ok) throw makeHttpError(response.status, null)
+    return response.json()
+}
+
+export async function assignTicket(id, assigneeUserId) {
+    const response = await fetch(`${baseUrl}/api/tickets/${id}/assignee`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify({ assigneeUserId })
+    })
+    if (!response.ok) throw makeHttpError(response.status, null)
+    return response.json()
+}
+
+export async function changeStatus(id, status) {
+    const response = await fetch(`${baseUrl}/api/tickets/${id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify({ status })
+    })
+    if (!response.ok) throw makeHttpError(response.status, null)
     return response.json()
 }

@@ -4,7 +4,7 @@ import { getTickets } from '../api/tickets.js'
 import { items, setItems } from '../ticketsStore.js'
 import TicketTable from '../components/TicketTable.vue'
 
-const state = ref('loading')
+const state = ref('loading') // loading | empty | data | error
 const errorMessage = ref('')
 
 async function loadTickets() {
@@ -37,19 +37,48 @@ onMounted(loadTickets)
       <button type="button" class="btn-secondary" @click="loadTickets">Обновить</button>
     </div>
 
-    <div v-if="state === 'loading'" class="card state-box">Загрузка…</div>
-    <div v-else-if="state === 'empty'" class="card state-box">Записей пока нет</div>
+    <div v-if="state === 'loading'" class="card state-box">
+      Загрузка…
+    </div>
+
+    <div v-else-if="state === 'empty'" class="card state-box">
+      Записей пока нет
+    </div>
+
     <div v-else-if="state === 'error'" class="card state-box state-error">
       <p>{{ errorMessage }}</p>
       <button type="button" class="btn-primary" @click="loadTickets">Повторить</button>
     </div>
-    <TicketTable v-else :items="items" />
+
+    <TicketTable v-else :items="items" @updated="loadTickets" />
   </main>
 </template>
 
 <style scoped>
-.btn-secondary { border: 1px solid #cbd5e1; background: #ffffff; color: #334155; padding: 8px 14px; border-radius: 8px; font: inherit; font-size: 0.9rem; cursor: pointer; }
-.btn-secondary:hover { background: #f8fafc; }
-.state-box { padding: 24px; text-align: center; color: #475569; font-size: 1rem; }
-.state-error { color: #b91c1c; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.btn-secondary {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.btn-secondary:hover {
+  background: #f8fafc;
+}
+.state-box {
+  padding: 24px;
+  text-align: center;
+  color: #475569;
+  font-size: 1rem;
+}
+.state-error {
+  color: #b91c1c;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
 </style>

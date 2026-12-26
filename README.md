@@ -23,3 +23,20 @@ cd frontend
 npm install
 npm run dev
 >
+## Запуск сервера (backend)
+
+Нужен .NET SDK (8 или новее).
+
+```bash
+cd backend
+dotnet restore
+dotnet run
+
+API: http://localhost:5000
+
+Swagger: http://localhost:5000/swagger
+
+Проверка доступности: http://localhost:5000/health (ответ Healthy)
+
+Сведения о приложении: http://localhost:5000/info
+

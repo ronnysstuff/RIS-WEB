@@ -1,8 +1,11 @@
-import { mockGetTickets, mockCreateTicket, mockState } from './mockTickets.js'
-
-export const apiConfig = { useMock: true }
+export const apiConfig = { useMock: false }
 
 const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000'
+
+function authHeaders() {
+    const token = localStorage.getItem('token')
+    return token ? { Authorization: `Bearer ${token}` } : {}
+}
 
 function makeHttpError(status, data) {
     const err = new Error(`HTTP ${status}`)
@@ -11,22 +14,45 @@ function makeHttpError(status, data) {
     return err
 }
 
-export async function getTickets() {
-    if (apiConfig.useMock) {
-        const res = await mockGetTickets()
-        if (!res.ok) throw makeHttpError(res.status, res.data)
-        return res.data
+export function getCurrentUser() {
+    try {
+        return JSON.parse(localStorage.getItem('user') || 'null')
+    } catch {
+        return null
     }
+}
 
+export function logout() {
+    localStorage.removeItem('token')
+    localStorage.removeItem('user')
+    window.dispatchEvent(new Event('auth-changed'))
+}
+
+export async function login(loginValue, passwordValue) {
+    const response = await fetch(`${baseUrl}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ login: loginValue, password: passwordValue })
+    })
+    if (!response.ok) {
+        throw makeHttpError(response.status, null)
+    }
+    const data = await response.json()
+    localStorage.setItem('token', data.token)
+    localStorage.setItem('user', JSON.stringify(data.user))
+    window.dispatchEvent(new Event('auth-changed'))
+    return data
+}
+
+export async function getTickets() {
     let response
     try {
-        response = await fetch(`${baseUrl}/api/tickets`)
+        response = await fetch(`${baseUrl}/api/tickets`, { headers: { ...authHeaders() } })
     } catch (e) {
         const err = new Error('Нет связи с сервером')
         err.isNetworkError = true
         throw err
     }
-
     if (!response.ok) {
         let data = null
         try { data = await response.json() } catch (e) { /* ignore */ }
@@ -36,17 +62,11 @@ export async function getTickets() {
 }
 
 export async function createTicket(body) {
-    if (apiConfig.useMock) {
-        const res = await mockCreateTicket(body)
-        if (!res.ok) throw makeHttpError(res.status, res.data)
-        return res.data
-    }
-
     let response
     try {
         response = await fetch(`${baseUrl}/api/tickets`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...authHeaders() },
             body: JSON.stringify(body)
         })
     } catch (e) {
@@ -54,7 +74,6 @@ export async function createTicket(body) {
         err.isNetworkError = true
         throw err
     }
-
     if (!response.ok) {
         let data = null
         try { data = await response.json() } catch (e) { /* ignore */ }
@@ -62,5 +81,3 @@ export async function createTicket(body) {
     }
     return response.json()
 }
-
-export { mockState }

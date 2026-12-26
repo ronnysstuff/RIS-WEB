@@ -17,11 +17,13 @@ public class AppDbContext : DbContext
         {
             e.ToTable("users", t =>
                 t.HasCheckConstraint("users_role_check", "role IN ('Dispatcher', 'Electrician')"));
+
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
             e.Property(x => x.Login).HasColumnName("login").IsRequired();
             e.HasIndex(x => x.Login).IsUnique();
             e.Property(x => x.Role).HasColumnName("role").IsRequired();
+            e.Property(x => x.PasswordHash).HasColumnName("password_hash");
         });
 
         modelBuilder.Entity<Site>(e =>

@@ -14,7 +14,7 @@ public class TicketService : ITicketService
         _context = context;
     }
 
-    public string Ping() => "TicketService на EF Core + PostgreSQL (ЛР10)";
+    public string Ping() => "TicketService на EF Core + PostgreSQL (ЛР11: JWT и роли)";
 
     public async Task<IReadOnlyList<Ticket>> GetAllAsync()
     {
@@ -69,12 +69,11 @@ public class TicketService : ITicketService
         var allowed = new[] { "New", "InProgress", "Closed", "Cancelled" };
         if (!allowed.Contains(status)) return (ticket, "InvalidStatus");
 
-        if (status == "InProgress")
-        {
-            if (ticket.AssigneeUserId is null) return (ticket, "Conflict");
-            if (callerUserId is not null && callerUserId != ticket.AssigneeUserId)
-                return (ticket, "Conflict");
-        }
+        if (status == "InProgress" && ticket.AssigneeUserId is null)
+            return (ticket, "Conflict");
+
+        if (ticket.AssigneeUserId is not null && ticket.AssigneeUserId != callerUserId)
+            return (ticket, "Forbidden");
 
         ticket.Status = status;
         await _context.SaveChangesAsync();

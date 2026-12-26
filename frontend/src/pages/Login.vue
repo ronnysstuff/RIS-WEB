@@ -1,10 +1,26 @@
 <script setup>
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { login } from '../api/tickets.js'
 
-const loginNotice = ref('')
+const router = useRouter()
+const loginValue = ref('')
+const passwordValue = ref('')
+const error = ref('')
+const isLoading = ref(false)
 
-function handleLoginDemo() {
-  loginNotice.value = 'Демо-режим ЛР4: маршрут /login работает, настоящий вход появится позже.'
+async function handleLogin() {
+  isLoading.value = true
+  error.value = ''
+  try {
+    await login(loginValue.value, passwordValue.value)
+    router.push('/')
+  } catch (e) {
+    if (e.status === 401) error.value = 'Неверный логин или пароль'
+    else error.value = 'Ошибка входа'
+  } finally {
+    isLoading.value = false
+  }
 }
 </script>
 
@@ -13,39 +29,39 @@ function handleLoginDemo() {
     <div class="section-head">
       <div>
         <h2>Вход в систему</h2>
-        <p class="hint">Роли: диспетчер сетей и электромонтёр.</p>
+        <p class="hint">Учебные учётки: dispatcher_ivanova / electrician_petrov, пароль Passw0rd!</p>
       </div>
     </div>
 
     <div class="card form-card">
-      <form @submit.prevent="handleLoginDemo">
+      <form @submit.prevent="handleLogin">
         <div class="field">
           <label for="login">Логин</label>
-          <input
-            id="login"
-            name="login"
-            type="text"
-            placeholder="Введите логин"
-            autofocus
-          >
+          <input id="login" v-model="loginValue" type="text" autofocus placeholder="Введите логин">
         </div>
-
         <div class="field">
           <label for="password">Пароль</label>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            placeholder="Введите пароль"
-          >
+          <input id="password" v-model="passwordValue" type="password" placeholder="Введите пароль">
         </div>
-
         <div class="actions">
-          <button type="submit" class="btn-primary">Войти</button>
+          <button type="submit" class="btn-primary" :disabled="isLoading">
+            {{ isLoading ? 'Входим…' : 'Войти' }}
+          </button>
         </div>
-
-        <p v-if="loginNotice" class="notice">{{ loginNotice }}</p>
+        <p v-if="error" class="server-error">{{ error }}</p>
       </form>
     </div>
   </main>
 </template>
+
+<style scoped>
+.server-error {
+  margin: 0;
+  padding: 10px 12px;
+  background: #fee2e2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+</style>

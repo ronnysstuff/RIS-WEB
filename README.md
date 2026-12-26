@@ -17,6 +17,7 @@
 - [Модель данных](docs/data-model.md)
 - [API-контракт](docs/api-contract.md)
 - [Матрица требований](docs/requirements-matrix.md)
+- [Матрица ролей](docs/role-matrix.md)
 
 Отчёты по лабораторным:
 
@@ -26,6 +27,8 @@
 - [ЛР7 — Каркас ASP.NET Core Web API](docs/reports/lab-07.md)
 - [ЛР8 — REST: заявки и валидация](docs/reports/lab-08.md)
 - [ЛР9 — PostgreSQL и SQL](docs/reports/lab-09.md)
+- [ЛР10 — EF Core и PostgreSQL](docs/reports/lab-10.md)
+- [ЛР11 — Вход и права](docs/reports/lab-11.md)
 
 ---
 
@@ -35,7 +38,7 @@
 RIS-WEB/
 ├── README.md
 ├── .gitignore
-├── backend/          # ASP.NET Core Web API
+├── backend/          # ASP.NET Core Web API (EF Core + JWT)
 ├── frontend/         # Vue 3 + Vite
 ├── db/               # SQL-скрипты PostgreSQL (ЛР9)
 │   ├── schema.sql
@@ -44,7 +47,7 @@ RIS-WEB/
 └── docs/
     ├── api-collection/
     ├── reports/
-    └── ...           # документы ЛР1–2
+    └── ...           # документы ЛР1–2, ЛР11
 ```
 
 ---
@@ -71,7 +74,17 @@ npm run dev
 
 ## Запуск сервера (backend)
 
-Требуется **.NET SDK 8 или новее**.
+Требуется **.NET SDK 8 или новее** и запущенный **PostgreSQL**.
+
+Секреты задаются локально через `dotnet user-secrets` (в Git не попадают):
+
+```bash
+cd backend
+dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=course_tickets;Username=veronica"
+dotnet user-secrets set "Jwt:Key" "RIS-WEB-super-secret-key-for-lab11-2026-0123456789"
+```
+
+Запуск сервера:
 
 ```bash
 cd backend
@@ -81,42 +94,15 @@ dotnet run
 
 Сервер работает на **http://localhost:5000**.
 
-- Swagger: http://localhost:5000/swagger
-- Проверка доступности: http://localhost:5000/health (ответ `Healthy`)
-- Сведения о приложении: http://localhost:5000/info
+- Swagger (в Development): **http://localhost:5000/swagger**
+- Проверка доступности процесса: **http://localhost:5000/health** (ответ `Healthy`)
+- Сведения о приложении: **http://localhost:5000/info**
 
 ---
 
-## Маршруты заявок (ЛР8)
+## База данных PostgreSQL (ЛР9–ЛР10)
 
-Базовый URL: `http://localhost:5000`
-
-| Метод и путь | Назначение | Успех |
-|---|---|---|
-| `POST /api/tickets` | Создать заявку | `201` |
-| `GET /api/tickets` | Список заявок | `200` (`[]`, если пусто) |
-| `GET /api/tickets/{id}` | Одна заявка | `200` / `404` |
-| `PATCH /api/tickets/{id}/assignee` | Назначить исполнителя | `200` / `404` |
-| `PATCH /api/tickets/{id}/status` | Сменить статус | `200` / `404` / `409` |
-
-Допустимые статусы: `New`, `InProgress`, `Closed`, `Cancelled`.
-
-- Коллекция запросов: `docs/api-collection/tickets.postman_collection.json`
-- Импортировать в Postman / Insomnia; переменная `baseUrl` уже равна `http://localhost:5000`.
-
-**Ограничения текущего этапа:**
-
-- данные заявок в backend пока хранятся в памяти и пропадают после перезапуска сервера;
-- `/health` проверяет только доступность процесса (liveness), а не создание заявки;
-- подключение backend к PostgreSQL через Entity Framework — в ЛР10.
-
----
-
-## База данных PostgreSQL (ЛР9)
-
-Требуется установленный **PostgreSQL**.
-
-Создание учебной базы и применение скриптов:
+Создание учебной БД и применение SQL-скриптов (для ЛР9):
 
 ```bash
 createdb course_tickets
@@ -125,4 +111,68 @@ psql -d course_tickets -f db/seed.sql
 psql -d course_tickets -f db/queries.sql
 ```
 
-С
+Применение миграций EF Core (для ЛР10):
+
+```bash
+cd backend
+dotnet ef database update
+```
+
+Пароль PostgreSQL в файлы репозитория не записывается: используется пароль, заданный локально при установке.
+
+---
+
+## Вход и права (ЛР11)
+
+Вход выполняется по логину и паролю, сервер выдаёт **JWT-токен**:
+
+`POST /api/auth/login`
+
+Тело запроса:
+
+```json
+{ "login": "dispatcher_ivanova", "password": "Passw0rd!" }
+```
+
+Полученный токен передаётся в заголовке:
+
+`Authorization: Bearer <token>`
+
+Учебные учётные записи (пароль `Passw0rd!`; в БД хранится хэш пароля):
+
+| Логин | Роль | Права |
+|---|---|---|
+| `dispatcher_ivanova` | `Dispatcher` | Создаёт заявки, назначает исполнителя, видит все заявки |
+| `electrician_petrov` | `Electrician` | Видит и меняет статус только назначенных ему заявок |
+| `electrician_sidorov` | `Electrician` | Видит и меняет статус только назначенных ему заявок |
+
+Матрица ролей и разграничение `401 / 403`: [docs/role-matrix.md](docs/role-matrix.md).
+
+---
+
+## Маршруты API
+
+Базовый URL: `http://localhost:5000`
+
+| Метод и путь | Доступ | Назначение | Успех |
+|---|---|---|---|
+| `POST /api/auth/login` | без входа | Получить JWT-токен | `200` |
+| `POST /api/tickets` | `Dispatcher` | Создать заявку | `201` |
+| `GET /api/tickets` | `Dispatcher` / `Electrician` | Список (монтёр — только свои) | `200` |
+| `GET /api/tickets/{id}` | `Dispatcher` / `Electrician` | Одна заявка | `200` / `404` |
+| `PATCH /api/tickets/{id}/assignee` | `Dispatcher` | Назначить исполнителя | `200` / `404` |
+| `PATCH /api/tickets/{id}/status` | `Electrician` | Сменить статус своей заявки | `200` / `403` / `404` / `409` |
+
+Допустимые статусы: `New`, `InProgress`, `Closed`, `Cancelled`.
+
+- Коллекция запросов: `docs/api-collection/tickets.postman_collection.json`
+- Описание контракта: [docs/api-contract.md](docs/api-contract.md)
+
+---
+
+## Ограничения и примечания
+
+- `/health` проверяет только доступность процесса (liveness), а не создание заявки.
+- Данные заявок сохраняются в PostgreSQL через EF Core и переживают перезапуск сервера.
+- Пользовательский текст (включая `<script>...</script>`) выводится в Vue через `{{ }}`, без `v-html`.
+- `DELETE` для заявок отсутствует; отмена выполняется сменой статуса на `Cancelled`.

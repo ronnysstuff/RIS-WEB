@@ -1,83 +1,83 @@
+using backend.Data;
 using backend.Dtos;
 using backend.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace backend.Services;
 
 public class TicketService : ITicketService
 {
-    private readonly object _lock = new();
-    private readonly List<Ticket> _tickets = new();
-    private int _nextId = 1;
+    private readonly AppDbContext _context;
 
-    public string Ping() => "TicketService готов (ЛР8: REST in-memory)";
-
-    public IReadOnlyList<Ticket> GetAll()
+    public TicketService(AppDbContext context)
     {
-        lock (_lock)
-        {
-            return _tickets.ToList();
-        }
+        _context = context;
     }
 
-    public Ticket? GetById(int id)
+    public string Ping() => "TicketService на EF Core + PostgreSQL (ЛР10)";
+
+    public async Task<IReadOnlyList<Ticket>> GetAllAsync()
     {
-        lock (_lock)
-        {
-            return _tickets.FirstOrDefault(t => t.Id == id);
-        }
+        return await _context.Tickets
+            .AsNoTracking()
+            .OrderByDescending(t => t.CreatedAt)
+            .ToListAsync();
     }
 
-    public Ticket Create(CreateTicketRequest request)
+    public async Task<Ticket?> GetByIdAsync(int id)
     {
-        lock (_lock)
-        {
-            var id = _nextId++;
-            var ticket = new Ticket
-            {
-                Id = id,
-                Number = $"CF-2026-{id:D4}",
-                Title = request.Title.Trim(),
-                SiteId = request.SiteId,
-                Description = request.Description.Trim(),
-                Status = "New",
-                AssigneeUserId = null
-            };
-            _tickets.Add(ticket);
-            return ticket;
-        }
+        return await _context.Tickets.FirstOrDefaultAsync(t => t.Id == id);
     }
 
-    public Ticket? Assign(int id, int assigneeUserId)
+    public async Task<Ticket> CreateAsync(CreateTicketRequest request, int createdByUserId)
     {
-        lock (_lock)
-        {
-            var ticket = _tickets.FirstOrDefault(t => t.Id == id);
-            if (ticket is null) return null;
+        var nextId = (await _context.Tickets.MaxAsync(t => (int?)t.Id) ?? 0) + 1;
 
-            ticket.AssigneeUserId = assigneeUserId;
-            return ticket;
-        }
+        var ticket = new Ticket
+        {
+            Number = $"CF-2026-{nextId:D4}",
+            Title = request.Title.Trim(),
+            SiteId = request.SiteId,
+            Description = request.Description.Trim(),
+            Status = "New",
+            CreatedAt = DateTimeOffset.UtcNow,
+            CreatedByUserId = createdByUserId,
+            AssigneeUserId = null
+        };
+
+        _context.Tickets.Add(ticket);
+        await _context.SaveChangesAsync();
+        return ticket;
     }
 
-    public (Ticket? Ticket, string? ErrorCode) ChangeStatus(int id, string status, int? callerUserId)
+    public async Task<Ticket?> AssignAsync(int id, int assigneeUserId)
     {
-        lock (_lock)
+        var ticket = await _context.Tickets.FirstOrDefaultAsync(t => t.Id == id);
+        if (ticket is null) return null;
+
+        ticket.AssigneeUserId = assigneeUserId;
+        await _context.SaveChangesAsync();
+        return ticket;
+    }
+
+    public async Task<(Ticket? Ticket, string? ErrorCode)> ChangeStatusAsync(
+        int id, string status, int? callerUserId)
+    {
+        var ticket = await _context.Tickets.FirstOrDefaultAsync(t => t.Id == id);
+        if (ticket is null) return (null, "NotFound");
+
+        var allowed = new[] { "New", "InProgress", "Closed", "Cancelled" };
+        if (!allowed.Contains(status)) return (ticket, "InvalidStatus");
+
+        if (status == "InProgress")
         {
-            var ticket = _tickets.FirstOrDefault(t => t.Id == id);
-            if (ticket is null) return (null, "NotFound");
-
-            var allowed = new[] { "New", "InProgress", "Closed", "Cancelled" };
-            if (!allowed.Contains(status)) return (ticket, "InvalidStatus");
-
-            if (status == "InProgress")
-            {
-                if (ticket.AssigneeUserId is null) return (ticket, "Conflict");
-                if (callerUserId is not null && callerUserId != ticket.AssigneeUserId)
-                    return (ticket, "Conflict");
-            }
-
-            ticket.Status = status;
-            return (ticket, null);
+            if (ticket.AssigneeUserId is null) return (ticket, "Conflict");
+            if (callerUserId is not null && callerUserId != ticket.AssigneeUserId)
+                return (ticket, "Conflict");
         }
+
+        ticket.Status = status;
+        await _context.SaveChangesAsync();
+        return (ticket, null);
     }
 }

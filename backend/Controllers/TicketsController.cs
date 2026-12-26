@@ -1,6 +1,7 @@
-using Microsoft.AspNetCore.Mvc;
 using backend.Dtos;
 using backend.Services;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace backend.Controllers;
 
@@ -23,21 +24,21 @@ public class TicketsController : ControllerBase
         return Ok(new
         {
             message = _ticketService.Ping(),
-            note = "ЛР8: REST заявок в памяти"
+            note = "ЛР10: EF Core + PostgreSQL"
         });
     }
 
     [HttpGet]
-    public ActionResult<IReadOnlyList<TicketResponse>> GetAll()
+    public async Task<ActionResult<IReadOnlyList<TicketResponse>>> GetAll()
     {
-        var list = _ticketService.GetAll().Select(TicketResponse.FromTicket).ToList();
-        return Ok(list);
+        var list = await _ticketService.GetAllAsync();
+        return Ok(list.Select(TicketResponse.FromTicket).ToList());
     }
 
     [HttpGet("{id:int}")]
-    public ActionResult<TicketResponse> GetById(int id)
+    public async Task<ActionResult<TicketResponse>> GetById(int id)
     {
-        var ticket = _ticketService.GetById(id);
+        var ticket = await _ticketService.GetByIdAsync(id);
         if (ticket is null)
             return Problem(statusCode: 404, title: "Заявка не найдена");
 
@@ -45,16 +46,28 @@ public class TicketsController : ControllerBase
     }
 
     [HttpPost]
-    public ActionResult<TicketResponse> Create([FromBody] CreateTicketRequest request)
+    public async Task<ActionResult<TicketResponse>> Create([FromBody] CreateTicketRequest request)
     {
+        var createdBy = 1;
+        if (Request.Headers.TryGetValue("X-User-Id", out var headerVal) &&
+            int.TryParse(headerVal, out var parsedUser))
+        {
+            createdBy = parsedUser;
+        }
+
         try
         {
-            var created = _ticketService.Create(request);
+            var created = await _ticketService.CreateAsync(request, createdBy);
             return CreatedAtAction(
                 nameof(GetById),
                 new { id = created.Id },
                 TicketResponse.FromTicket(created)
             );
+        }
+        catch (DbUpdateException ex)
+        {
+            _logger.LogWarning(ex, "CreateTicket validation/FK failed; siteId={SiteId}", request.SiteId);
+            return Problem(statusCode: 400, title: "Проверьте поля запроса (например, siteId)");
         }
         catch (Exception ex)
         {
@@ -68,17 +81,25 @@ public class TicketsController : ControllerBase
     }
 
     [HttpPatch("{id:int}/assignee")]
-    public ActionResult<TicketResponse> Assign(int id, [FromBody] AssignTicketRequest request)
+    public async Task<ActionResult<TicketResponse>> Assign(int id, [FromBody] AssignTicketRequest request)
     {
-        var updated = _ticketService.Assign(id, request.AssigneeUserId);
-        if (updated is null)
-            return Problem(statusCode: 404, title: "Заявка не найдена");
+        try
+        {
+            var updated = await _ticketService.AssignAsync(id, request.AssigneeUserId);
+            if (updated is null)
+                return Problem(statusCode: 404, title: "Заявка не найдена");
 
-        return Ok(TicketResponse.FromTicket(updated));
+            return Ok(TicketResponse.FromTicket(updated));
+        }
+        catch (DbUpdateException)
+        {
+            return Problem(statusCode: 400, title: "Проверьте assigneeUserId");
+        }
     }
 
     [HttpPatch("{id:int}/status")]
-    public ActionResult<TicketResponse> ChangeStatus(int id, [FromBody] UpdateStatusRequest request)
+    public async Task<ActionResult<TicketResponse>> ChangeStatus(
+        int id, [FromBody] UpdateStatusRequest request)
     {
         int? callerUserId = null;
         if (Request.Headers.TryGetValue("X-User-Id", out var headerValue) &&
@@ -87,7 +108,7 @@ public class TicketsController : ControllerBase
             callerUserId = parsed;
         }
 
-        var (ticket, error) = _ticketService.ChangeStatus(id, request.Status, callerUserId);
+        var (ticket, error) = await _ticketService.ChangeStatusAsync(id, request.Status, callerUserId);
 
         if (error == "NotFound")
             return Problem(statusCode: 404, title: "Заявка не найдена");

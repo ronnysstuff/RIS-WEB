@@ -10,6 +10,8 @@ public class TicketResponse
     public int SiteId { get; set; }
     public string Description { get; set; } = string.Empty;
     public string Status { get; set; } = "New";
+    public DateTimeOffset CreatedAt { get; set; }
+    public int CreatedByUserId { get; set; }
     public int? AssigneeUserId { get; set; }
 
     public static TicketResponse FromTicket(Ticket ticket) => new()
@@ -20,6 +22,8 @@ public class TicketResponse
         SiteId = ticket.SiteId,
         Description = ticket.Description,
         Status = ticket.Status,
+        CreatedAt = ticket.CreatedAt,
+        CreatedByUserId = ticket.CreatedByUserId,
         AssigneeUserId = ticket.AssigneeUserId
     };
 }

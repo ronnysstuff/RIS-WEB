@@ -1,12 +1,20 @@
+using backend.Data;
 using backend.Services;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+var connectionString = builder.Configuration.GetConnectionString("Default")
+    ?? throw new InvalidOperationException("Строка подключения ConnectionStrings:Default не настроена. Выполните dotnet user-secrets set ...");
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseNpgsql(connectionString));
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-builder.Services.AddSingleton<ITicketService, TicketService>();
+builder.Services.AddScoped<ITicketService, TicketService>();
 
 var app = builder.Build();
 
@@ -25,7 +33,7 @@ app.MapGet("/info", () => Results.Ok(new
 {
     name = "CableFaultTickets API (RIS-WEB)",
     environment = app.Environment.EnvironmentName,
-    version = "ЛР7-ЛР8"
+    version = "ЛР10 (EF Core + PostgreSQL)"
 }));
 
 app.Run();

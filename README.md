@@ -40,3 +40,19 @@ Swagger: http://localhost:5000/swagger
 
 Сведения о приложении: http://localhost:5000/info
 
+## Маршруты заявок (ЛР8)
+
+Базовый URL: `http://localhost:5000`
+
+- `POST /api/tickets` — создать заявку (201)
+- `GET /api/tickets` — список (200, пустой = `[]`)
+- `GET /api/tickets/{id}` — одна заявка (200 / 404)
+- `PATCH /api/tickets/{id}/assignee` — назначить исполнителя (200 / 404)
+- `PATCH /api/tickets/{id}/status` — сменить статус (200 / 404 / 409)
+
+Статусы: `New`, `InProgress`, `Closed`, `Cancelled`.
+
+Проверка: Swagger — `http://localhost:5000/swagger`.
+Коллекция запросов: `docs/api-collection/tickets.postman_collection.json`
+(импортировать в Postman/Insomnia, базовый URL уже `http://localhost:5000`).
+

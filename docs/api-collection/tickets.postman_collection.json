@@ -1,0 +1,136 @@
+{
+    "info": {
+        "_postman_id": "tickets-lab8-2026",
+        "name": "RIS-WEB Tickets Lab8",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "item": [
+        {
+            "name": "1. POST создать заявку (201)",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"title\": \"Повреждение кабеля в цехе №2\",\n  \"siteId\": 3,\n  \"description\": \"Обрыв линии, нет питания на складе\"\n}"
+                },
+                "url": "{{baseUrl}}/api/tickets"
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "const json = pm.response.json();",
+                            "if (json.id) pm.collectionVariables.set('ticketId', json.id);"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "2. POST короткая тема (400)",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"title\": \"abc\",\n  \"siteId\": 3,\n  \"description\": \"Описание достаточной длины для проверки\"\n}"
+                },
+                "url": "{{baseUrl}}/api/tickets"
+            }
+        },
+        {
+            "name": "3. GET список (200)",
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/tickets"
+            }
+        },
+        {
+            "name": "4. GET несуществующий id (404)",
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/tickets/999999"
+            }
+        },
+        {
+            "name": "5. PATCH статус без исполнителя (409)",
+            "request": {
+                "method": "PATCH",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"status\": \"InProgress\"\n}"
+                },
+                "url": "{{baseUrl}}/api/tickets/{{ticketId}}/status"
+            }
+        },
+        {
+            "name": "6. PATCH назначить исполнителя (200)",
+            "request": {
+                "method": "PATCH",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"assigneeUserId\": 5\n}"
+                },
+                "url": "{{baseUrl}}/api/tickets/{{ticketId}}/assignee"
+            }
+        },
+        {
+            "name": "7. PATCH статус InProgress после назначения (200)",
+            "request": {
+                "method": "PATCH",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "X-User-Id",
+                        "value": "5"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"status\": \"InProgress\"\n}"
+                },
+                "url": "{{baseUrl}}/api/tickets/{{ticketId}}/status"
+            }
+        }
+    ],
+    "variable": [
+        {
+            "key": "baseUrl",
+            "value": "http://localhost:5000"
+        },
+        {
+            "key": "ticketId",
+            "value": "1"
+        }
+    ]
+}

@@ -16,7 +16,7 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<User>(e =>
         {
             e.ToTable("users", t =>
-                t.HasCheckConstraint("users_role_check", "role IN ('Dispatcher', 'Electrician')"));
+                t.HasCheckConstraint("users_role_check", "role IN ('Диспетчер', 'Электромонтёр')"));
 
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();

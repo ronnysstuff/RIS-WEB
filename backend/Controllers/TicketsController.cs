@@ -36,7 +36,7 @@ public class TicketsController : ControllerBase
     {
         var list = await _ticketService.GetAllAsync();
 
-        if (User.IsInRole("Electrician"))
+        if (User.IsInRole("Электромонтёр"))
         {
             var userId = CurrentUserId;
             list = list.Where(t => t.AssigneeUserId == userId).ToList();
@@ -52,14 +52,14 @@ public class TicketsController : ControllerBase
         if (ticket is null)
             return Problem(statusCode: 404, title: "Заявка не найдена");
 
-        if (User.IsInRole("Electrician") && ticket.AssigneeUserId != CurrentUserId)
+        if (User.IsInRole("Электромонтёр") && ticket.AssigneeUserId != CurrentUserId)
             return Problem(statusCode: 403, title: "Нет доступа к чужой заявке");
 
         return Ok(TicketResponse.FromTicket(ticket));
     }
 
     [HttpPost]
-    [Authorize(Roles = "Dispatcher")]
+    [Authorize(Roles = "Диспетчер")]
     public async Task<ActionResult<TicketResponse>> Create([FromBody] CreateTicketRequest request)
     {
         try
@@ -80,7 +80,7 @@ public class TicketsController : ControllerBase
     }
 
     [HttpPatch("{id:int}/assignee")]
-    [Authorize(Roles = "Dispatcher")]
+    [Authorize(Roles = "Диспетчер")]
     public async Task<ActionResult<TicketResponse>> Assign(int id, [FromBody] AssignTicketRequest request)
     {
         try
@@ -98,7 +98,7 @@ public class TicketsController : ControllerBase
     }
 
     [HttpPatch("{id:int}/status")]
-    [Authorize(Roles = "Electrician")]
+    [Authorize(Roles = "Электромонтёр")]
     public async Task<ActionResult<TicketResponse>> ChangeStatus(int id, [FromBody] UpdateStatusRequest request)
     {
         var (ticket, error) = await _ticketService.ChangeStatusAsync(id, request.Status, CurrentUserId);

@@ -7,7 +7,7 @@ namespace backend.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "Dispatcher")]
+[Authorize(Roles = "Диспетчер")]
 public class UsersController : ControllerBase
 {
     private readonly AppDbContext _db;

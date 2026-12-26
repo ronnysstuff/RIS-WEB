@@ -14,10 +14,10 @@ const selectedAssignee = ref({})
 const actionError = ref('')
 
 onMounted(async () => {
-  if (currentUser.value?.role === 'Dispatcher') {
+  if (currentUser.value?.role === 'Диспетчер') {
     try {
       const users = await getUsers()
-      electricians.value = users.filter(u => u.role === 'Electrician')
+      electricians.value = users.filter(u => u.role === 'Электромонтёр')
     } catch (e) {
       actionError.value = 'Не удалось загрузить исполнителей'
     }
@@ -74,7 +74,7 @@ async function onInProgress(ticketId) {
           </td>
           <td>{{ item.assigneeUserId ?? '—' }}</td>
           <td>
-            <template v-if="currentUser?.role === 'Dispatcher' && item.status === 'New'">
+            <template v-if="currentUser?.role === 'Диспетчер' && item.status === 'New'">
               <select v-model="selectedAssignee[item.id]">
                 <option value="">Выбрать</option>
                 <option v-for="u in electricians" :key="u.id" :value="u.id">
@@ -84,7 +84,7 @@ async function onInProgress(ticketId) {
               <button type="button" class="btn-small" @click="onAssign(item.id)">Назначить</button>
             </template>
 
-            <template v-else-if="currentUser?.role === 'Electrician' && item.assigneeUserId === currentUser.id && item.status === 'New'">
+            <template v-else-if="currentUser?.role === 'Электромонтёр' && item.assigneeUserId === currentUser.id && item.status === 'New'">
               <button type="button" class="btn-small" @click="onInProgress(item.id)">В работу</button>
             </template>
 

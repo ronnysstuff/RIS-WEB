@@ -6,9 +6,10 @@ DROP TABLE IF EXISTS sites CASCADE;
 DROP TABLE IF EXISTS users CASCADE;
 
 CREATE TABLE users (
-    id          integer PRIMARY KEY,
-    login       text NOT NULL UNIQUE,
-    role        text NOT NULL CHECK (role IN ('Dispatcher', 'Electrician'))
+    id            integer PRIMARY KEY,
+    login         text NOT NULL UNIQUE,
+    role          text NOT NULL CHECK (role IN ('Диспетчер', 'Электромонтёр')),
+    password_hash text
 );
 
 CREATE TABLE sites (

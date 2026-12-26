@@ -56,3 +56,14 @@ Swagger: http://localhost:5000/swagger
 Коллекция запросов: `docs/api-collection/tickets.postman_collection.json`
 (импортировать в Postman/Insomnia, базовый URL уже `http://localhost:5000`).
 
+## База данных PostgreSQL (ЛР9)
+
+Требуется установленный PostgreSQL.
+
+Создание учебной БД и применение скриптов:
+
+```bash
+createdb course_tickets
+psql -d course_tickets -f db/schema.sql
+psql -d course_tickets -f db/seed.sql
+psql -d course_tickets -f db/queries.sql
